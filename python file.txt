@@ -1,0 +1,25 @@
+import pandas as pd
+
+# Read directly from Colab session storage
+df = pd.read_excel('foxconn_production_data.xlsx', sheet_name='Production Logs')
+
+df.columns = [
+    'prod_date', 'shift', 'line_no', 'target_qty',
+    'actual_qty', 'defect_qty', 'downtime_hours', 'downtime_reason'
+]
+
+df['prod_date'] = pd.to_datetime(df['prod_date']).dt.strftime('%Y-%m-%d')
+df['downtime_reason'] = df['downtime_reason'].fillna('None').str.strip()
+
+# Feature Engineering
+df['lost_units'] = (df['target_qty'] - df['actual_qty']).clip(lower=0)
+df['target_achievement_pct'] = round((df['actual_qty'] / df['target_qty']) * 100, 2)
+df['defect_rate_pct'] = round((df['defect_qty'] / df['actual_qty']) * 100, 2)
+df['active_hours'] = (8.0 - df['downtime_hours']).clip(lower=0.5)
+df['effective_uph'] = round(df['actual_qty'] / df['active_hours'], 1)
+df['has_downtime'] = df['downtime_hours'].apply(lambda x: 1 if x > 0 else 0)
+
+# Save cleaned CSV to Colab files
+df.to_csv('cleaned_downtime_logs.csv', index=False)
+print("Cleaned dataset ready!")
+df.head()
